@@ -12,10 +12,15 @@ export function formatTimecode(seconds: number, fps: number): string {
 }
 
 export function parseTimecode(tc: string, fps: number): number | null {
-  const m = tc.trim().match(/^(\d{1,3}):(\d{1,2}):(\d{1,2})(?::(\d{1,3}))?$/);
+  const trimmed = tc.trim();
+  // raw seconds are accepted too — the timecode box says so, and users type them
+  if (/^\d+(\.\d+)?$/.test(trimmed)) return parseFloat(trimmed);
+  const m = trimmed.match(/^(\d{1,3}):(\d{1,2}):(\d{1,2})(?::(\d{1,3}))?$/);
   if (!m) return null;
   const [, h, min, s, f] = m;
-  return +h * 3600 + +min * 60 + +s + (f ? +f / fps : 0);
+  const ff = f ? +f : 0;
+  if (ff >= fps) return null; // frame part must be within the fps range
+  return +h * 3600 + +min * 60 + +s + ff / fps;
 }
 
 export function formatBytes(bytes: number): string {

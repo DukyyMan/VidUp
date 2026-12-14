@@ -49,7 +49,7 @@ export function trimClipEnd(tl: Timeline, clipId: string, newEnd: number, maxExt
   const minEnd = clip.start + MIN_CLIP;
   const maxEnd = clip.start + clip.duration + maxExtension;
   const clamped = Math.min(Math.max(newEnd, minEnd), maxEnd);
-  clip.duration = clamped - clip.start;
+  clip.duration = Math.max(MIN_CLIP, clamped - clip.start);
   return { ok: true, message: clamped !== newEnd ? 'Trimmed to end of media' : undefined };
 }
 
