@@ -31,10 +31,10 @@ describe('makeZip', () => {
 describe('encodeGif', () => {
   it('emits GIF89a with trailer for a tiny animation', () => {
     const w = 4, h = 4;
-    const frame = new Uint8Array(w * h * 4).fill(255);
+    const pixels = new Uint8ClampedArray(w * h * 4).fill(255);
     const bytes = encodeGif([
-      { rgba: frame, delayCs: 10 },
-      { rgba: frame, delayCs: 10 },
+      { pixels, width: w, height: h, delayCs: 10 },
+      { pixels, width: w, height: h, delayCs: 10 },
     ], w, h);
     expect(bytes[0]).toBe(0x47); // G
     expect(bytes[1]).toBe(0x49); // I

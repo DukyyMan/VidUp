@@ -26,6 +26,23 @@ export function MediaWorkspace() {
   const relinkRef = useRef<HTMLInputElement>(null);
   const relinkTarget = useRef<string | null>(null);
 
+  // ── virtualized grid: only visible rows are in the DOM ───────────────
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, height: 800, width: 1000 });
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => setView(v => {
+      const next = { top: el.scrollTop, height: el.clientHeight, width: el.clientWidth };
+      return (v.top === next.top && v.height === next.height && v.width === next.width) ? v : next;
+    });
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    el.addEventListener('scroll', update, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', update); };
+  }, []);
+
   // load thumbnails for visible assets
   const assets = useMemo(() => {
     if (!p) return [] as MediaAsset[];
@@ -96,6 +113,22 @@ export function MediaWorkspace() {
     { label: 'Remove from Pool', danger: true, onClick: () => { if (window.confirm(`Remove "${a.name}" from the pool? This deletes the local file too. Timeline clips referencing it will break.`)) void store.removeAsset(a.id); } },
   ];
 
+  // ── virtual grid window ─────────────────────────────────────────────
+  const GAP = 10, MIN_CARD = 150, SCROLL_PAD = 24;
+  const inner = Math.max(MIN_CARD, view.width - SCROLL_PAD);
+  const cols = Math.max(1, Math.floor((inner + GAP) / (MIN_CARD + GAP)));
+  const colW = (inner - (cols - 1) * GAP) / cols;
+  const rowH = Math.round(colW * 9 / 16) + 52;
+  const stride = rowH + GAP;
+  const rowCount = Math.max(1, Math.ceil(assets.length / cols));
+  const firstRow = Math.max(0, Math.floor(view.top / stride) - 1);
+  const lastRow = Math.min(rowCount - 1, Math.floor((view.top + view.height) / stride) + 1);
+  const gridStart = firstRow * cols;
+  const gridEnd = Math.min(assets.length, (lastRow + 1) * cols);
+  const visibleAssets = assets.slice(gridStart, gridEnd);
+  const gridPadTop = firstRow * stride;
+  const gridPadBottom = Math.max(0, rowCount - 1 - lastRow) * stride;
+
   if (!p) return null;
   const bins = p.bins;
 
@@ -140,14 +173,14 @@ export function MediaWorkspace() {
           <input ref={relinkRef} type="file" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f && relinkTarget.current) void store.relinkAsset(relinkTarget.current, f); relinkTarget.current = null; e.target.value = ''; }} />
         </div>
 
-        <div className={`media-scroll${dropHover ? ' drop-hover' : ''}`}>
+        <div ref={scrollRef} className={`media-scroll${dropHover ? ' drop-hover' : ''}`}>
           {assets.length === 0 ? (
             <div className="empty-state" style={{ paddingTop: 60 }}>
               {p.media.length === 0 ? <>Drop video, audio and images anywhere in this window to import.<br /><span style={{ fontSize: 11 }}>Thumbnails and waveforms are generated locally.</span></> : 'Nothing matches this filter.'}
             </div>
           ) : (
-            <div className="media-grid">
-              {assets.map(a => {
+            <div className="media-grid-virtual" style={{ paddingTop: gridPadTop, paddingBottom: gridPadBottom }}>
+              {visibleAssets.map(a => {
                 const thumb = thumbs[a.id];
                 const isSel = selected.includes(a.id);
                 return (
@@ -166,7 +199,7 @@ export function MediaWorkspace() {
                     title={a.name}
                   >
                     <div className="media-thumb">
-                      {thumb ? <img src={thumb} alt="" draggable={false} /> : <div className="media-thumb-fallback">{a.kind === 'audio' ? '♪' : a.kind === 'image' ? '▧' : '▶'}</div>}
+                      {thumb ? <img loading="lazy" src={thumb} alt="" draggable={false} /> : <div className="media-thumb-fallback">{a.kind === 'audio' ? '♪' : a.kind === 'image' ? '▧' : '▶'}</div>}
                       {a.favorite && <span className="media-fav">★</span>}
                       {a.missing && <span className="media-missing">MISSING</span>}
                       <span className="media-kind">{a.kind.toUpperCase()}</span>

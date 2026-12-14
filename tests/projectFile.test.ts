@@ -9,6 +9,7 @@ function fakeAsset(id: string, name: string): MediaAsset {
     id, name, kind: 'audio', mimeType: 'audio/wav', size: 4,
     duration: 1, width: 0, height: 0, fps: 0, sampleRate: 48000, channels: 1,
     addedAt: Date.now(), missing: false, thumbnail: null, binId: null,
+    favorite: false, colorLabel: '', tags: [], proxyAssetId: null, hash: null,
   } as MediaAsset;
 }
 
