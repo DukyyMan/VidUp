@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// base './' keeps the build fully portable: it works from GitHub Pages
-// (user/organization or project pages) and from any static file host.
+// GitHub Pages serves this repository from the /VidUp/ project path. Keep the
+// production asset URLs rooted there so direct navigation and refresh work.
 export default defineConfig({
-  base: './',
+  base: '/VidUp/',
   plugins: [react()],
   build: {
     target: 'es2022',
