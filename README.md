@@ -1,5 +1,7 @@
 # VidUp
 
+https://dukyyman.github.io/VidUp/
+
 **A professional, completely free, browser-based video editor.**
 No accounts. No AI. No paid services, API keys or backends. Everything runs locally
 in your browser as a static site.
